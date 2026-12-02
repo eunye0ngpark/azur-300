@@ -25,11 +25,11 @@ float coastFbm(vec2 p) {
 `;
 const atmosphere = `
 vec3 horizonColor(float golden) {
-  return mix(vec3(.72, .83, .89), vec3(.99, .72, .51), golden);
+  return mix(vec3(.43, .69, .91), vec3(.99, .72, .51), golden);
 }
 vec3 skyTone(vec3 d, vec3 sun, float golden) {
   float h = max(d.y, 0.);
-  vec3 zenith = mix(vec3(.145, .345, .62), vec3(.22, .34, .53), golden);
+  vec3 zenith = mix(vec3(.065, .285, .72), vec3(.22, .34, .53), golden);
   vec3 c = mix(horizonColor(golden), zenith, pow(h, .51));
   float alignment = max(dot(d, sun), 0.);
   return c + vec3(1., .77, .51) * pow(alignment, 14.) * mix(.18, .39, golden);
@@ -153,28 +153,43 @@ export function makeWater(uniforms) {
         vec2 slope = (chop * wind) * vec2(.048,.058) / (1. + footprint * .35);
         slope += (ripple * crossWind) * vec2(.044,.056) / (1. + footprint * .92);
         slope += (wavelet * wind) * vec2(.022,.031) / (1. + footprint * footprint * 3.4);
+        // Two directional swells carry readable, moving ridges through the bay.
+        vec2 dirA = normalize(vec2(.79, .61)), dirB = normalize(vec2(-.42, .91));
+        float phaseA = dot(p, dirA) * .105 - t * 1.06;
+        float phaseB = dot(p, dirB) * .19 - t * 1.62;
+        float swellAA = 1. / (1. + footprint * .075);
+        slope += (dirA * cos(phaseA) * .061 + dirB * cos(phaseB) * .031) * swellAA;
         vec3 N = normalize(vec3(-slope.x, 1., -slope.y));
         float bottom = exp(-max(0., vShelf + (warp - .5) * 7.) / 19.);
-        vec3 deep = mix(vec3(.009, .161, .265), vec3(.050, .132, .204), uGolden);
-        vec3 shallow = mix(vec3(.13, .47, .45), vec3(.21, .34, .30), uGolden);
+        vec3 deep = mix(vec3(.002, .065, .55), vec3(.050, .132, .204), uGolden);
+        vec3 shallow = mix(vec3(.028, .53, .72), vec3(.21, .34, .30), uGolden);
         vec3 water = mix(deep, shallow, bottom);
         float patches = coastNoise(seaPatch * vec2(.025,.055) + warp*.71);
         water *= .88 + .17 * patches + .043 * chop.y / (1. + footprint);
         vec3 reflection = reflect(-V, N);
         float fresnel = .025 + .975 * pow(1. - max(0., dot(V, N)), 5.);
-        water = mix(water, skyTone(reflection, uSun, uGolden), .07 + fresnel * .47);
+        water = mix(water, skyTone(reflection, uSun, uGolden), .025 + fresnel * .22);
+        water = mix(water, vec3(.003, .10, .64), (1. - bottom) * (1. - uGolden) * .38);
         vec3 H = normalize(uSun + V);
         float highlight = pow(max(dot(N, H), 0.), 410. / (1. + min(footprint, 7.) * .25));
         water += mix(vec3(.84, .92, .94), vec3(1., .69, .42), uGolden) * highlight * (.52 / (1. + footprint*.07));
-        float shoreDistance = vShelf - 1.15 * sin(p.x * .038) - .64 * sin(p.x*.17 + t*.31);
-        float wave = sin(shoreDistance * 1.51 - t * .85 + warp * 8.);
+        float shoreDistance = vShelf + (warp - .5) * 5.4 + 1.1 * sin(p.x * .057 + t*.14);
+        float wave = sin(shoreDistance * 1.13 - t * 1.17 + coastFbm(p*.09) * 2.2);
         float breakzone = exp(-max(0., shoreDistance) / 5.7);
-        float bubbles = coastNoise(p*.84 + vec2(0., t*.08));
+        float bubbles = mix(.5, coastNoise(p*.84 + vec2(0., t*.08)), 1. / (1. + footprint * .7));
         float foam = breakzone * smoothstep(.50, .97, wave + bubbles * .24) * (.35 + bubbles * .45);
         foam += .14 * exp(-max(0., vShelf) * 1.8);
-        water = mix(water, vec3(.86,.89,.83), clamp(foam, 0., .73));
-        float haze = 1. - exp(-dist * .00018);
-        water = mix(water, horizonColor(uGolden) * .83, haze * .88);
+        // Sparse offshore whitecaps emerge on the moving crests, broken up by
+        // broad patches so they do not form a repeating dotted texture.
+        float foamPatch = coastFbm(p * .018 + vec2(t*.013, -t*.008));
+        float capCrest = .72 * sin(phaseA) + .28 * sin(phaseB);
+        float cap = smoothstep(.82, .94, capCrest + .08 * coastNoise(p * .16)) * smoothstep(.57, .67, foamPatch);
+        cap *= smoothstep(260., 450., vShelf) * (1. - smoothstep(1800., 2900., vShelf));
+        cap *= 1. / (1. + footprint * .35);
+        foam = clamp(foam + cap * .24, 0., .78);
+        water = mix(water, vec3(.90,.96,.98), foam);
+        float haze = 1. - exp(-dist * .000075);
+        water = mix(water, horizonColor(uGolden) * .83, haze * .32);
         gl_FragColor = vec4(water, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

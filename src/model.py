@@ -208,7 +208,9 @@ def wall_y(y, xa, xb, doors, parent='Architecture'):
         left,right = dc-dw/2,dc+dw/2
         if left > cursor: box('Wall_segment', ((cursor+left)/2,y,1.7), (left-cursor,.16,3.4), 'Plaster',parent,.008)
         box('Door_lintel', (dc,y,2.97), (dw,.16,.86), 'Plaster',parent,.008)
-        for sx in [-1,1]: box('Door_reveal', (dc+sx*(dw/2+.025),y,1.27), (.05,.22,2.54), 'OakLight',parent,.006)
+        # Sink the timber 12 mm into the masonry edge. A flush shared face
+        # makes the jamb shimmer when the camera moves along the wall.
+        for sx in [-1,1]: box('Door_reveal', (dc+sx*(dw/2+.013),y,1.27), (.05,.22,2.54), 'OakLight',parent,.006)
         box('Door_header', (dc,y,2.54), (dw+.10,.22,.05), 'OakLight',parent,.006)
         cursor = right
     if cursor < xb: box('Wall_segment', ((cursor+xb)/2,y,1.7), (xb-cursor,.16,3.4), 'Plaster',parent,.008)
@@ -395,12 +397,12 @@ for x in [.6,3.3,5.8]:
     for y in [1.0,5.8]: downlight(x,y)
 
 # ---------- 42m² kitchen: full-height storage, working wall and a 3.6m island ----------
-box('Kitchen_back_cabinets',(9.48,6.60,1.48),(5.55,.68,2.90),'OakLight','Kitchen',.035)
-for x in [7.12,8.30,9.48,10.66,11.84]:
-    box('Kitchen_cabinet_front',(x,6.235,1.43),(1.10,.035,2.70),'Linen','Kitchen',.012)
+box('Kitchen_back_cabinets',(10.82,6.60,1.48),(2.84,.68,2.90),'OakLight','Kitchen',.035)
+for x in [9.82,10.84,11.86]:
+    box('Kitchen_cabinet_front',(x,6.235,1.43),(.96,.035,2.70),'Linen','Kitchen',.012)
     box('Cabinet_pull',(x+.42,6.205,1.42),(.018,.035,.72),'Bronze','Kitchen',.004)
 # appliance composition sits proud of cabinet faces by millimetres, not inside the timber
-for x in [8.28,9.48]:
+for x in [10.08,11.18]:
     box('Oven_frame',(x,6.19,1.34),(.91,.10,.68),'Graphite','Kitchen',.025)
     box('Oven_glass',(x,6.125,1.31),(.75,.025,.43),'Mirror','Kitchen',.015)
     box('Oven_handle',(x,6.09,1.58),(.62,.055,.035),'BrushedSteel','Kitchen',.008)

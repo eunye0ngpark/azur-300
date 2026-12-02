@@ -61,14 +61,16 @@ export function loadPhotoSky(mesh) {
         void main() {
           vec3 direction = normalize(skyPosition - cameraPosition);
           vec2 uv = equirectUv(lookupRotation * direction);
-          vec3 sky = texture2D(panorama, uv).rgb * 1.55;
+          vec3 sky = texture2D(panorama, uv).rgb * vec3(1.05, 1.44, 1.91);
           // The measured sun is over 90,000 relative luminance units. Keep its
           // white disc in range in the half-float compositor. A directional
           // light supplies its direct component, including shadows on furniture.
           float luminance = dot(sky, vec3(.2126, .7152, .0722));
           sky /= 1.0 + luminance / 24.0;
+          float daylight = dot(sky, vec3(.2126, .7152, .0722));
+          sky = mix(sky, vec3(.065, .31, .91) * max(daylight, .9), .62);
           float air = .34 * (1.0 - smoothstep(-.025, .042, direction.y));
-          sky = mix(sky, vec3(.72, .83, .89), air);
+          sky = mix(sky, vec3(.41, .69, .94), air * .65);
           gl_FragColor = vec4(sky, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

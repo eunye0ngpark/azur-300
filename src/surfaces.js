@@ -1,11 +1,6 @@
 import * as THREE from 'three';
 import { assetURL } from './asset-url.js';
 
-const sampleUrls = Object.fromEntries(['oak', 'walnut', 'stone', 'linen', 'wool', 'leather', 'plaster'].map(key => {
-  const ids = { oak: 'oak_veneer_01', walnut: 'natural_walnut_veneer', stone: 'Travertine001', linen: 'rough_linen', wool: 'wool_boucle', leather: 'leather_red_02', plaster: 'white_plaster_02' };
-  return [key, assetURL(`./textures/interior/${ids[key]}.webp`)];
-}));
-
 // Width and height are the physical source sample dimensions in metres.
 const samples = {
   oak: ['oak_veneer_01', 1.83, 1.83],
@@ -140,7 +135,7 @@ export async function loadInteriorSurfaces(renderer) {
   const textures = new Map();
   await Promise.all(Object.entries(samples).map(async ([key, [id]]) => {
     try {
-      const texture = await loader.loadAsync(sampleUrls[key]);
+      const texture = await loader.loadAsync(assetURL(`./textures/interior/${id}.webp`));
       texture.colorSpace = THREE.NoColorSpace;
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
       texture.anisotropy = maxAnisotropy;

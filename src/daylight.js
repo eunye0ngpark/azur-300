@@ -7,11 +7,11 @@ export function makeDaylight(scene, renderer, environment) {
   const photoSky = loadPhotoSky(environment.sky);
   const sunsetSun = new THREE.Vector3(-.82, .22, .54).normalize();
   const sun = new THREE.DirectionalLight();
-  sun.target.position.set(0,45,-4);
+  sun.target.position.set(0,27,-6);
   sun.castShadow = true;
   const shadow=sun.shadow;
   shadow.mapSize.set(3072,3072);
-  Object.assign(shadow.camera,{left:-22,right:22,top:20,bottom:-20,near:8,far:120});
+  Object.assign(shadow.camera,{left:-85,right:85,top:85,bottom:-85,near:1,far:210});
   shadow.camera.updateProjectionMatrix();
   shadow.normalBias=.007; shadow.bias=-.000045;
   const hemi=new THREE.HemisphereLight(0xcddfed,0xccb290,.64);
@@ -28,7 +28,7 @@ export function makeDaylight(scene, renderer, environment) {
     photoSky.setSunset(sunset);
     environment.setGolden(Number(sunset));
     environment.uniforms.uSun.value.copy(direction);
-    sun.position.copy(sun.target.position).addScaledVector(direction,64);
+    sun.position.copy(sun.target.position).addScaledVector(direction,100);
     sun.color.set(sunset?0xffc594:0xfff2dd);
     sun.intensity=sunset?3.6:4.25;
     hemi.color.set(sunset?0xc6d4e4:0xd4e5f5);

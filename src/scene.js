@@ -40,9 +40,9 @@ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
 renderer.info.autoReset=false;
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0xb9d8df);
-scene.fog=new THREE.Fog(0xa9cdd2,320,3200);
-const camera=new THREE.PerspectiveCamera(53,innerWidth/innerHeight,.045,4000);
+scene.background=new THREE.Color(0x6ca9e6);
+scene.fog=new THREE.Fog(0x77b0e3,320,3200);
+const camera=new THREE.PerspectiveCamera(53,innerWidth/innerHeight,.12,4000);
 camera.rotation.order='YXZ';
 const environment=createEnvironment(scene);
 
@@ -80,10 +80,10 @@ composer.addPass(new OutputPass());
 // Native-resolution FXAA keeps capture edges clean without multisampling every
 // post-processing target, which is especially costly in software WebGL.
 const fxaa=new ShaderPass(FXAAShader);if(CAPTURE)composer.addPass(fxaa);
-const finish=new ShaderPass(FINISH);finish.uniforms.uGrain.value=CAPTURE?0:.002;finish.uniforms.uVignette.value=.055;finish.uniforms.uAberration.value=0;finish.uniforms.uFade.value=0;composer.addPass(finish);
+const finish=new ShaderPass(FINISH);finish.uniforms.uGrain.value=0;finish.uniforms.uVignette.value=.055;finish.uniforms.uAberration.value=0;finish.uniforms.uFade.value=0;composer.addPass(finish);
 
 const orbit=new OrbitControls(camera,canvas);orbit.enabled=false;orbit.enableDamping=true;orbit.dampingFactor=.065;
-orbit.minDistance=10;orbit.maxDistance=300;orbit.maxPolarAngle=Math.PI*.47;orbit.minPolarAngle=.20;orbit.target.set(0,45,-4);orbit.addEventListener('change',()=>requestDraw());
+orbit.minDistance=26;orbit.maxDistance=300;orbit.maxPolarAngle=Math.PI*.47;orbit.minPolarAngle=.20;orbit.target.set(0,45,-4);orbit.addEventListener('change',()=>requestDraw());
 
 const rooms=[
   {id:'living',name:'海景客厅',short:'客厅',area:'84㎡',desc:'开阔会客空间 · 弧形沙发与海景咖啡露台相连',pos:[-11.58,46.56,-.76],target:[-5.22,45.99,-3.70],fov:55,bounds:[0,0,12,7]},
@@ -97,7 +97,7 @@ const rooms=[
 ];
 const overview={id:'overview',name:'17 层外观',short:'楼体外观',desc:'300㎡ 室内面积 · 20 层建筑第 17 层 · 3.4 米层高'};
 let currentRoom=rooms[0],mode='panorama',golden=0,model=null,ready=false;
-let yaw=0,pitch=0,dragging=false,lastX=0,lastY=0,paused=true,simT=0,toastTimer=0,dirty=true,cameraTween=null;
+let yaw=0,pitch=0,dragging=false,lastX=0,lastY=0,paused=CAPTURE,simT=0,seaFrameAccum=0,toastTimer=0,dirty=true,cameraTween=null;
 const clock=new THREE.Clock();
 
 
@@ -115,8 +115,6 @@ function updatePlace(){
   document.querySelectorAll('#plan-map rect').forEach(r=>r.setAttribute('fill',r.dataset.room===currentRoom.id&&mode!=='overview'?'#4c8b9b':'#e8e5dc'));
 }
 const overviewOffset=new THREE.Vector3(28,12,38);
-const doorX={master:-5.3,bedroom2:.75,billiards:6.85,gaming:8.55};
-const privateRooms=new Set(Object.keys(doorX));
 function overviewPose(){
   const target=new THREE.Vector3(0,45.05,-4.55);
   const fit=Math.max(1,1.55/camera.aspect);
@@ -127,10 +125,6 @@ function positionOverview(){
   orbit.enableDamping=false;orbit.update();
   const pose=overviewPose();orbit.target.copy(pose.target);camera.position.copy(pose.position);
   camera.lookAt(orbit.target);orbit.update();orbit.enableDamping=true;syncAngles();
-}
-function quaternionLookingAt(position,target){
-  const matrix=new THREE.Matrix4().lookAt(position,target,new THREE.Vector3(0,1,0));
-  return new THREE.Quaternion().setFromRotationMatrix(matrix);
 }
 function syncModeButtons(){
   document.querySelectorAll('[data-mode]').forEach(b=>{const active=b.dataset.mode===mode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
@@ -150,63 +144,30 @@ function completeTween(){
   environment.group.getObjectByName('Residential_tower_below').visible=true;
   document.body.classList.toggle('overview',mode==='overview');syncModeButtons();updatePlace();requestDraw();
 }
-function roomRoute(room,fromMode,fromRoom){
-  const points=[camera.position.clone()],destination=new THREE.Vector3(...room.pos),h=46.64;
-  const add=(x,y,z)=>points.push(new THREE.Vector3(x,y,z));
-  if(fromMode==='overview'){
-    add(-5.3,50.6,5.0);add(-5.3,h,5.0);add(-5.3,h,1.10);
-    if(room.id!=='terrace')add(-5.3,h,-1.0);
-  }else{
-    if(privateRooms.has(fromRoom.id)){
-      const x=doorX[fromRoom.id];add(x,h,-7.70);add(x,h,-6.05);
-    }else if(fromRoom.id==='terrace'&&room.id!=='terrace')add(-5.3,h,-1.0);
-  }
-  if(privateRooms.has(room.id)){
-    const x=doorX[room.id];add(x,h,-5.95);add(x,h,-6.95);add(x,h,-7.70);
-  }else if(room.id==='terrace'&&fromMode!=='overview'&&fromRoom.id!=='terrace'){
-    add(-5.3,h,-1.0);add(-5.3,h,1.10);
-  }else if(room.id!=='terrace'&&fromMode!=='overview'&&fromRoom.id!==room.id){
-    add((camera.position.x+destination.x)*.5,h+.10,-5.65);
-  }
-  points.push(destination);return points;
-}
-function overviewRoute(fromRoom){
-  const points=[camera.position.clone()],h=46.64,add=(x,y,z)=>points.push(new THREE.Vector3(x,y,z));
-  if(privateRooms.has(fromRoom.id)){
-    const x=doorX[fromRoom.id];add(x,h,-7.70);add(x,h,-6.05);add(-5.3,h,-1.0);
-  }else if(fromRoom.id!=='terrace')add(-5.3,h,-1.0);
-  add(-5.3,h,1.10);add(-5.3,h,5.0);add(-5.3,50.6,5.0);points.push(overviewPose().position);return points;
-}
-function beginTween(next,room,fromMode,fromRoom){
-  const destination=next==='overview'?overviewPose():{position:new THREE.Vector3(...room.pos),target:new THREE.Vector3(...room.target)};
-  const points=next==='overview'?overviewRoute(fromRoom):roomRoute(room,fromMode,fromRoom);
-  const distance=points.reduce((sum,p,i)=>i?sum+p.distanceTo(points[i-1]):0,0);
-  cameraTween={
-    mode:next,room,startedAt:performance.now(),duration:next==='overview'?Math.min(3.8,2.1+distance*.016):Math.min(3.5,1.35+distance*.018),
-    curve:new THREE.CatmullRomCurve3(points,false,'centripetal',.22),
-    startQuaternion:camera.quaternion.clone(),endQuaternion:quaternionLookingAt(destination.position,destination.target),
-    startFov:camera.fov,endFov:next==='overview'?48:(room.fov??54),
-  };
+function beginTween(next,room){
+  // Room selection is a short covered camera change. Walking a spline through
+  // furniture and private doorways showed wall interiors in the old transition.
+  cameraTween={mode:next,room,startedAt:performance.now(),duration:.44,covered:true,switched:false};
   orbit.enabled=false;
 }
+
 function setMode(next,instant=true){
   if(next==='panorama'){setRoom(currentRoom,instant);return;}
   if(cameraTween)completeTween();
-  const fromMode=mode,fromRoom=currentRoom;mode='overview';
+  mode='overview';
   document.body.classList.add('overview');syncModeButtons();updatePlace();
   if(instant||reduced){
     cameraTween={mode:'overview'};completeTween();
-  }else beginTween('overview',currentRoom,fromMode,fromRoom);
+  }else beginTween('overview',currentRoom);
   requestDraw();
 }
 function setRoom(room,instant=true){
   if(cameraTween)completeTween();
-  const fromMode=mode,fromRoom=currentRoom;
   currentRoom=room;mode='panorama';document.body.classList.remove('overview');orbit.enabled=false;
   environment.group.getObjectByName('Residential_tower_below').visible=true;syncModeButtons();updatePlace();
   if(instant||reduced){
     cameraTween=null;finish.uniforms.uFade.value=0;applyRoomPose(room);
-  }else beginTween('panorama',room,fromMode,fromRoom);
+  }else beginTween('panorama',room);
   requestDraw();
 }
 
@@ -282,15 +243,32 @@ applyQuality(governor.settings);
 
 function updateCameraTween(){
   const tween=cameraTween;if(!tween)return;
-  const elapsed=(performance.now()-tween.startedAt)/1000,r=Math.min(1,elapsed/tween.duration),e=r*r*r*(r*(r*6-15)+10);
-  camera.position.copy(tween.curve.getPoint(e));
-  camera.quaternion.slerpQuaternions(tween.startQuaternion,tween.endQuaternion,e);
-  camera.fov=THREE.MathUtils.lerp(tween.startFov,tween.endFov,e);camera.updateProjectionMatrix();
-  finish.uniforms.uFade.value=0;dirty=true;
-  if(r>=1)completeTween();
+  const r=Math.min(1,(performance.now()-tween.startedAt)/(tween.duration*1000));
+  if(tween.covered){
+    if(r>=.5&&!tween.switched){
+      tween.switched=true;
+      if(tween.mode==='overview'){
+        const pose=overviewPose();camera.position.copy(pose.position);camera.lookAt(pose.target);
+        camera.fov=48;camera.updateProjectionMatrix();
+      }else applyRoomPose(tween.room);
+    }
+    finish.uniforms.uFade.value=r<.5?r*2:(1-r)*2;
+    dirty=true;
+    if(r>=1)completeTween();
+    return;
+  }
 }
+
 function renderSample(t){environment.update(t);finish.uniforms.uTime.value=t;if(mode==='overview'&&!cameraTween)orbit.update();renderer.info.reset();composer.render();dirty=false;}
-function frame(){const dt=Math.min(clock.getDelta(),.05);updateCameraTween(dt);if(!paused){simT+=dt;dirty=true;}if(dirty){renderSample(simT);if(!paused||cameraTween||dragging)governor.sample(dt*1000);}}
+function frame(){
+  const dt=Math.min(clock.getDelta(),.05);
+  updateCameraTween(dt);
+  if(!paused){
+    simT+=dt;seaFrameAccum+=dt;
+    if(seaFrameAccum>=1/30){seaFrameAccum%=1/30;dirty=true;}
+  }
+  if(dirty){renderSample(simT);if(!paused||cameraTween||dragging)governor.sample(dt*1000);}
+}
 
 async function init(){
   try{
@@ -301,6 +279,53 @@ async function init(){
       const p=event.total?event.loaded/event.total:Math.min(.85,event.loaded/1100000);setProgress(10+p*58,'正在布置家具与落地窗');
     });
     model=gltf.scene;model.name='AZUR_300_residence';model.position.y=45;scene.add(model);
+    model.updateMatrixWorld(true);
+    // The shipped GLB has one of the original timber reveals. Cover the wall
+    // edge at every doorway with a slightly wider, continuous oak jamb; its
+    // visible faces sit clear of the coplanar plaster side faces.
+    const doorOpenings=[[-5.3,1.15],[.75,1.1],[6.85,1.1],[8.55,1.1]];
+    let oakLight=null;
+    model.traverse(o=>{if(o.isMesh&&!oakLight){const mats=Array.isArray(o.material)?o.material:[o.material];oakLight=mats.find(m=>m?.name==='OakLight')||null;}});
+    const jambMaterial=oakLight||new THREE.MeshStandardMaterial({color:0xb9a88f,roughness:.78});
+    for(const [center,width] of doorOpenings)for(const side of [-1,1]){
+      const jamb=new THREE.Mesh(new THREE.BoxGeometry(.08,2.54,.26),jambMaterial);
+      jamb.name='Stable_door_jamb';jamb.position.set(center+side*(width/2+.014),1.27,-7);model.add(jamb);
+    }
+    const removeKitchen=[];
+    model.traverse(o=>{
+      if(!o.isMesh)return;
+      if(o.isInstancedMesh&&o.count===5){
+        const matrix=new THREE.Matrix4();o.getMatrixAt(0,matrix);
+        const x=matrix.elements[12],z=matrix.elements[14];
+        const isFront=Math.abs(x-7.12)<.08&&Math.abs(z+6.235)<.08;
+        const isPull=Math.abs(x-7.54)<.08&&Math.abs(z+6.205)<.08;
+        if(isFront||isPull){
+          const centers=isFront?[9.82,10.84,11.86]:[10.24,11.26,12.28];
+          for(let i=0;i<3;i++){
+            o.getMatrixAt(i,matrix);matrix.elements[12]=centers[i];
+            if(isFront)matrix.elements[0]*=.96/1.10;
+            o.setMatrixAt(i,matrix);
+          }
+          o.count=3;o.instanceMatrix.needsUpdate=true;
+          o.computeBoundingBox();o.computeBoundingSphere();
+        }
+      }
+      // The first two kitchen cabinet bays covered both game-room doors.
+      // Keep the full-height run to the east of the 8.55 m doorway.
+      if(o.name.startsWith('Kitchen_back_cabinets')){o.position.x=10.82;o.scale.x*=2.84/5.55;}
+      if(o.name.startsWith('Kitchen_cabinet_front')){
+        const x=o.position.x;
+        if(x<8.9)removeKitchen.push(o);
+        else{o.position.x=x<10?9.82:x<11.3?10.84:11.86;o.scale.x*=.96/1.10;}
+      }
+      if(o.name.startsWith('Cabinet_pull')){
+        const x=o.position.x;
+        if(x<9.4)removeKitchen.push(o);
+        else o.position.x=x<10.5?10.24:x<11.6?11.26:12.28;
+      }
+      if(/^(Oven_frame|Oven_glass|Oven_handle)/.test(o.name))o.position.x+=o.position.x<9.4?1.80:1.70;
+    });
+    for(const o of removeKitchen)o.removeFromParent();
     model.updateMatrixWorld(true);
     refineUpholstery(model);
     refineBistro(model);
@@ -367,22 +392,32 @@ const promoKeys=[
   {t:10.5,p:[-10.4,46.65,-4.7],q:[-5.8,46.2,1.8],f:66},
   {t:13.0,p:[-2.5,46.65,-5.6],q:[2.8,46.2,-2.0],f:66},
   {t:15.2,p:[3.6,46.64,-4.9],q:[3.4,46.2,-1.7],f:64},
-  {t:17.0,p:[-1.0,46.64,-5.9],q:[-5.3,46.3,-8.0],f:64},
-  {t:18.5,p:[-5.3,46.64,-6.05],q:[-5.3,46.3,-9.8],f:62},
-  {t:19.5,p:[-5.3,46.64,-7.70],q:[-7.6,46.3,-10.1],f:62},
-  {t:21.5,p:[-5.65,46.64,-8.2],q:[-7.95,46.3,-10.15],f:64},
-  {t:23.5,p:[-7.0,46.64,-8.0],q:[-11.55,46.35,-9.45],f:66},
-  {t:24.2,p:[-5.3,46.64,-7.70],q:[-5.3,46.3,-2.0],f:62},
-  {t:25.0,p:[-5.3,46.64,-6.05],q:[-5.3,46.3,-2.0],f:62},
-  {t:27.0,p:[-5.3,46.64,1.10],q:[-7.0,46.2,2.4],f:60},
-  {t:28.5,p:[-5.3,47.10,-.65],q:[-7.0,46.2,2.4],f:60},
-  {t:30.0,p:[-9.6,46.62,1.28],q:[-.5,46.05,25],f:55},
-  {t:32.0,p:[-10.25,46.62,1.40],q:[-.5,46.05,25],f:56},
+  {t:16.2,p:[6.85,46.64,-5.5],q:[8.0,46.2,-3.5],f:64},
+  {t:16.55,p:[6.85,46.64,-6.2],q:[5.3,46.0,-9.0],f:64},
+  {t:16.9,p:[6.85,46.64,-7.0],q:[4.8,46.0,-9.3],f:64},
+  {t:17.2,p:[6.85,46.64,-7.65],q:[4.5,46.0,-9.45],f:64},
+  {t:18.2,p:[4.55,46.64,-7.75],q:[4.5,45.95,-9.45],f:64},
+  {t:19.5,p:[4.55,46.64,-7.75],q:[4.5,45.95,-9.45],f:64},
+  {t:20.5,p:[6.85,46.64,-7.65],q:[6.85,46.2,-5.0],f:64},
+  {t:20.8,p:[6.85,46.64,-7.0],q:[8.0,46.2,-4.0],f:64},
+  {t:21.15,p:[6.85,46.64,-6.2],q:[8.0,46.3,-3.5],f:64},
+  {t:21.5,p:[6.85,46.64,-5.5],q:[4.0,46.3,-4.0],f:64},
+  {t:22.5,p:[-1.0,46.64,-5.9],q:[-5.3,46.3,-8.0],f:64},
+  {t:24.0,p:[-5.3,46.64,-6.05],q:[-5.3,46.3,-9.8],f:62},
+  {t:25.0,p:[-5.3,46.64,-7.70],q:[-7.6,46.3,-10.1],f:62},
+  {t:27.0,p:[-5.65,46.64,-8.2],q:[-7.95,46.3,-10.15],f:64},
+  {t:29.0,p:[-7.0,46.64,-8.0],q:[-11.55,46.35,-9.45],f:66},
+  {t:29.7,p:[-5.3,46.64,-7.70],q:[-5.3,46.3,-2.0],f:62},
+  {t:30.5,p:[-5.3,46.64,-6.05],q:[-5.3,46.3,-2.0],f:62},
+  {t:32.5,p:[-5.3,46.64,1.10],q:[-7.0,46.2,2.4],f:60},
+  {t:34.0,p:[-5.3,47.10,-.65],q:[-7.0,46.2,2.4],f:60},
+  {t:35.5,p:[-9.6,46.62,1.28],q:[-.5,46.05,25],f:55},
+  {t:37.5,p:[-10.25,46.62,1.40],q:[-.5,46.05,25],f:56},
 ];
 function promoSample(t,key){
   const last=promoKeys.length-1;
   if(t<=0)return key==='f'?promoKeys[0].f:new THREE.Vector3(...promoKeys[0][key]);
-  if(t>=32)return key==='f'?promoKeys[last].f:new THREE.Vector3(...promoKeys[last][key]);
+  if(t>=37.5)return key==='f'?promoKeys[last].f:new THREE.Vector3(...promoKeys[last][key]);
   let i=0;while(i<last-1&&t>promoKeys[i+1].t)i++;
   const a=promoKeys[i],b=promoKeys[i+1],prev=promoKeys[Math.max(0,i-1)],next=promoKeys[Math.min(last,i+2)];
   const dt=b.t-a.t,u=(t-a.t)/dt,u2=u*u,u3=u2*u;
@@ -397,9 +432,9 @@ function promoSample(t,key){
   return av.multiplyScalar(h00).add(m0.multiplyScalar(h10*dt)).add(bv.multiplyScalar(h01)).add(m1.multiplyScalar(h11*dt));
 }
 window.promo={
-  duration:32,
+  duration:37.5,
   renderAt(value,draw=true){
-    const t=THREE.MathUtils.clamp(Number(value)||0,0,32);paused=true;cameraTween=null;orbit.enabled=false;mode='panorama';
+    const t=THREE.MathUtils.clamp(Number(value)||0,0,37.5);paused=true;cameraTween=null;orbit.enabled=false;mode='panorama';
     environment.group.getObjectByName('Residential_tower_below').visible=true;
     camera.position.copy(promoSample(t,'p'));camera.lookAt(promoSample(t,'q'));camera.fov=promoSample(t,'f');camera.updateProjectionMatrix();syncAngles();
     if(draw)renderSample(t);else{environment.update(t);camera.updateMatrixWorld(true);}

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { staticBatch } from './batching.js';
 import { addCoastalTown, shoreZ, shoreSlope } from './coast-town.js';
 import { makeSky, makeWater, NOISE } from './coast-water.js';
+import { addTowerBase } from './tower-base.js';
 
 export function mulberry32(seed) {
   return () => {
@@ -229,6 +230,7 @@ export function createEnvironment(scene) {
   const lobby=new THREE.Mesh(new THREE.BoxGeometry(8.4,2.5,.08),mats.glass);lobby.position.set(0,1.4,.14);group.add(lobby);
   const canopy=new THREE.Mesh(new THREE.BoxGeometry(7.2,.18,2.8),mats.bronze);canopy.position.set(0,3.15,1.45);group.add(canopy);
   tower.userData={buildingFloors:20,apartmentFloor:17,apartmentElevation:45};
+  addTowerBase(group, random);
   const batchInfo=staticBatch(group,{animatedNodes:[sky,sea,tower,upperTower],cellSize:90});
   group.userData.batchInfo=batchInfo;
   return {group,sky,sea,uniforms,update(t){uniforms.uTime.value=t;},setGolden(v){uniforms.uGolden.value=v;}};
