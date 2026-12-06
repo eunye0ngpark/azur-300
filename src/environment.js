@@ -47,8 +47,8 @@ function palmCrown(random) {
     const n=positions.length/3;
     positions.push(...a,...b,...c); idx.push(n,n+1,n+2);
   };
-  for (let j = 0; j < 15; j++) {
-    const young = j > 9;
+  for (let j = 0; j < 27; j++) {
+    const young = j > 17;
     const angle = j * 2.39996 + random() * .24, cs = Math.cos(angle), sn = Math.sin(angle);
     const len = young ? 1.5 + random()*.5 : 2.2 + random() * .68;
     const droop = young ? .33 : 1.2 + random()*.5;
@@ -56,9 +56,9 @@ function palmCrown(random) {
       const r = t * len;
       return [r*cs-side*sn, t*(young ? 2.4 : 2.1) - t*t*(2.0+droop) + down, r*sn+side*cs];
     }
-    for (let k = 1; k < 14; k++) {
-      const t=k/14, next=(k+1)/14;
-      const width=(young ? .32 : .54) * Math.sin(Math.PI*t) ** .48;
+    for (let k = 1; k < 21; k++) {
+      const t=k/21, next=(k+1)/21;
+      const width=(young ? .47 : .67) * Math.sin(Math.PI*t) ** .48;
       triangle(point(t-.05,-.025), point(next,.015), point(t-.05,.025));
       for(const side of [-1,1]){
         triangle(point(t-.06,side*.01), point(t+.078,width*side,-width*.40), point(t+.028,side*.015));
@@ -90,9 +90,9 @@ export function createEnvironment(scene) {
   addCoastalTown(group, random);
   function strip(left,right,yLeft,yRight,material) {
     const positions=[],indices=[];
-    const edges = [-2740];
+    const edges = [-36000,-2740];
     for(let x=-2736;x<2740;x+=6)edges.push(x);
-    edges.push(2740);
+    edges.push(2740,36000);
     for(const x of edges){
       const shore=shoreZ(x);
       positions.push(x,yLeft,shore+left,x,yRight,shore+right);
@@ -128,23 +128,27 @@ export function createEnvironment(scene) {
   for(let x=-3.5;x<4;x+=1.1)box(group,mats.roadLine,x,.069,shoreZ(x)-51.5,.52,.012,10);
   const cars=[mats.white,mats.blue,mats.hull,mats.terracotta,mats.glass];
   const wheelShape=new THREE.CylinderGeometry(.31,.31,.18,10), tyre=standard(0x343536,.91);
+  const traffic=[];
   for(let i=0;i<38;i++){
     const x=-435+i*23+random()*13, lane=[-56.1,-52.9,-50.0,-46.9][i%4];
-    const g=place(x,lane),body=cars[i%5]; if(i%4<2)g.rotation.y+=Math.PI;
+    const g=place(x,lane),body=cars[i%5]; const dir=i%4<2?-1:1;
+    if(dir<0)g.rotation.y+=Math.PI;
+    g.name='Boulevard_car_'+i;traffic.push({g,x,speed:dir*(6.4+(i%2)*.9)});
     box(g,body,0,.61,0,3.96,.60,1.70);
     box(g,mats.glass,-.11,1.12,0,2.14,.48,1.48);
     box(g,body,-.15,1.39,0,1.77,.08,1.41);
+    for(const dz of [-.59,.59]){box(g,mats.white,1.99,.68,dz,.04,.16,.34);box(g,mats.terracotta,-1.99,.68,dz,.04,.14,.33);}
     for(const dx of [-1.22,1.20])for(const dz of [-.82,.82]){
       const wheel=new THREE.Mesh(wheelShape,tyre);wheel.position.set(dx,.36,dz);wheel.rotation.x=Math.PI/2;g.add(wheel);
     }
   }
   const fronds=[palmCrown(random),palmCrown(random),palmCrown(random)];
   const trunk=new THREE.CylinderGeometry(.14,.24,1,9), palmBases=[];
-  for(let x=-590;x<=590;x+=12.8){
-    const offset=-42.8+random()*.45,z=shoreZ(x)+offset;
-    const g=place(x,offset),h=4.9+random()*1.9;
-    const stem=new THREE.Mesh(trunk,mats.trunk);stem.scale.y=h;stem.position.y=h/2+.12;g.add(stem);
-    const top=new THREE.Mesh(fronds[Math.floor(random()*3)],mats.leaf);top.position.y=h+.06;top.rotation.y=random()*Math.PI*2;g.add(top);
+  for(let x=-590;x<=590;x+=10+random()*6){
+    const offset=-41.7+1.4*Math.sin(x*.045)+random()*.6,z=shoreZ(x)+offset;
+    const g=place(x,offset),h=6.1+random()*2.6;
+    const stem=new THREE.Mesh(trunk,mats.trunk);stem.scale.set(1.45,h,1.45);stem.position.y=h/2+.12;g.add(stem);
+    const top=new THREE.Mesh(fronds[Math.floor(random()*3)],mats.leaf);top.scale.setScalar(1.38+random()*.32);top.position.y=h+.06;top.rotation.y=random()*Math.PI*2;g.add(top);
     palmBases.push([x,.136,z,2.8,2.8]);
   }
   const poleGeo=new THREE.CylinderGeometry(.055,.085,5.65,8),bulbGeo=new THREE.SphereGeometry(.23,10,7);
@@ -153,20 +157,49 @@ export function createEnvironment(scene) {
     const pole=new THREE.Mesh(poleGeo,mats.bronze);pole.position.set(x,2.95,z);group.add(pole);
     const globe=new THREE.Mesh(bulbGeo,mats.white);globe.position.set(x,5.87,z);group.add(globe);
   }
-  const chairGeo=new THREE.ConeGeometry(1.23,.46,12), sandShade=[];
+  const sandShade=[];
   const shingleY=off=>off<-10?-.66-(off+31.75)*.99/21.75:-1.65-(off+10)*.99/11.5;
-  // Beach clubs form small groups with open stretches of public beach between.
-  for(const center of [-182,-68,78,194,348]){
-    const rows=2+Math.floor(random()*2);
-    for(let row=0;row<rows;row++)for(let k=0;k<5;k++){
-      if(random()<.17)continue;
-      const x=center+5.0*k+row*.35+random()*.6,off=-22.5+row*4.7+random()*.4;
-      const g=place(x,off),y=shingleY(off);g.position.y=y;g.rotation.y+=random()*.18;
-      const canopy=new THREE.Mesh(chairGeo, k%4===2?mats.blue:mats.white);
-      canopy.position.y=1.82;g.add(canopy);box(g,mats.bronze,0,.82,0,.055,1.64,.055);
-      box(g,mats.white,1.1,.19,.18,.59,.13,1.69);box(g,mats.blue,1.1,.34,-.43,.59,.37,.12).rotation.x=-.33;
-      sandShade.push([x,y+.04,shoreZ(x)+off,2.8,2.8]);
+  const parasols=[];
+  for(let start=-1500;start<1500;){
+    const columns=6+Math.floor(random()*9), rows=3+Math.floor(random()*3);
+    const angle=(random()-.5)*.10;
+    for(let r=0;r<rows;r++)for(let col=0;col<columns;col++){
+      if(random()<.08)continue;
+      const x=start+col*3.9+r*.34+random()*.32;
+      const off=-28+r*3.95+col*angle+random()*.25;
+      const y=shingleY(off),z=shoreZ(x)+off;
+      parasols.push({x,y,z,turn:angle+(random()-.5)*.32,size:.92+random()*.16});
+      sandShade.push([x+.35,y+.055,z+.12,3.4,3.4]);
     }
+    start+=columns*3.9+13+random()*37;
+  }
+  // A stitched, twelve-panel canopy with concentric fabric stripes and a valance.
+  const profile=[[.015,2.34],[.24,2.31],[.47,2.26],[.71,2.18],[.96,2.08],[1.18,1.96],[1.40,1.83],[1.40,1.74]];
+  const cloth=[],pigment=[];
+  for(let j=1;j<profile.length;j++)for(let panel=0;panel<12;panel++){
+    const ring=(k,n)=>[profile[k][0]*Math.cos(n*Math.PI/6),profile[k][1],profile[k][0]*Math.sin(n*Math.PI/6)];
+    const shade=new THREE.Color(j%2?0x254f89:0xf8f1de).multiplyScalar(panel%2?.94:1);
+    for(const pt of [ring(j-1,panel),ring(j,panel+1),ring(j,panel),ring(j-1,panel),ring(j-1,panel+1),ring(j,panel+1)]){
+      cloth.push(...pt);pigment.push(shade.r,shade.g,shade.b);
+    }
+  }
+  const parasolCloth=new THREE.BufferGeometry();
+  parasolCloth.setAttribute('position',new THREE.Float32BufferAttribute(cloth,3));
+  parasolCloth.setAttribute('color',new THREE.Float32BufferAttribute(pigment,3));parasolCloth.computeVertexNormals();
+  function clubInstances(geometry,material,layout){
+    const mesh=new THREE.InstancedMesh(geometry,material,parasols.length);
+    const pivot=new THREE.Object3D(),part=new THREE.Object3D();
+    for(const [i,p] of parasols.entries()){
+      pivot.position.set(p.x,p.y,p.z);pivot.rotation.y=p.turn;pivot.scale.setScalar(p.size);pivot.updateMatrix();
+      layout(part);part.updateMatrix();mesh.setMatrixAt(i,new THREE.Matrix4().multiplyMatrices(pivot.matrix,part.matrix));
+    }
+    group.add(mesh);
+  }
+  clubInstances(parasolCloth,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.98}),()=>{});
+  clubInstances(new THREE.CylinderGeometry(.035,.042,2.3,6),mats.bronze,p=>p.position.y=1.15);
+  for(const side of [-1,1]){
+    clubInstances(cube,mats.white,p=>{p.position.set(side*.82,.24,.46);p.scale.set(.66,.17,1.75);});
+    clubInstances(cube,mats.blue,p=>{p.position.set(side*.82,.43,-.28);p.scale.set(.62,.10,.7);p.rotation.x=.52;});
   }
   // Small-scale contact darkening visible even beyond the building shadow map.
   const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;
@@ -231,7 +264,7 @@ export function createEnvironment(scene) {
   const canopy=new THREE.Mesh(new THREE.BoxGeometry(7.2,.18,2.8),mats.bronze);canopy.position.set(0,3.15,1.45);group.add(canopy);
   tower.userData={buildingFloors:20,apartmentFloor:17,apartmentElevation:45};
   addTowerBase(group, random);
-  const batchInfo=staticBatch(group,{animatedNodes:[sky,sea,tower,upperTower],cellSize:90});
+  const batchInfo=staticBatch(group,{animatedNodes:[sky,sea,tower,upperTower,...traffic.map(car=>car.g)],cellSize:90});
   group.userData.batchInfo=batchInfo;
-  return {group,sky,sea,uniforms,update(t){uniforms.uTime.value=t;},setGolden(v){uniforms.uGolden.value=v;}};
+  return {group,sky,sea,uniforms,update(t){uniforms.uTime.value=t;for(const car of traffic)car.g.position.x=THREE.MathUtils.euclideanModulo(car.x+car.speed*t+520,1040)-520;},setGolden(v){uniforms.uGolden.value=v;}};
 }
