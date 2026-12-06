@@ -42,7 +42,7 @@ renderer.info.autoReset=false;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x6ca9e6);
 scene.fog=new THREE.Fog(0x77b0e3,320,3200);
-const camera=new THREE.PerspectiveCamera(53,innerWidth/innerHeight,.12,4000);
+const camera=new THREE.PerspectiveCamera(53,innerWidth/innerHeight,.12,60000);
 camera.rotation.order='YXZ';
 const environment=createEnvironment(scene);
 
@@ -393,8 +393,8 @@ const promoKeys=[
   {t:13.0,p:[-2.5,46.65,-5.6],q:[2.8,46.2,-2.0],f:66},
   {t:15.2,p:[3.6,46.64,-4.9],q:[3.4,46.2,-1.7],f:64},
   {t:16.2,p:[6.85,46.64,-5.5],q:[8.0,46.2,-3.5],f:64},
-  {t:16.55,p:[6.85,46.64,-6.2],q:[5.3,46.0,-9.0],f:64},
-  {t:16.9,p:[6.85,46.64,-7.0],q:[4.8,46.0,-9.3],f:64},
+  {t:16.55,p:[6.85,46.64,-6.2],q:[6.85,46.0,-9.0],f:64},
+  {t:16.9,p:[6.85,46.64,-7.0],q:[6.4,46.0,-9.3],f:64},
   {t:17.2,p:[6.85,46.64,-7.65],q:[4.5,46.0,-9.45],f:64},
   {t:18.2,p:[4.55,46.64,-7.75],q:[4.5,45.95,-9.45],f:64},
   {t:19.5,p:[4.55,46.64,-7.75],q:[4.5,45.95,-9.45],f:64},
