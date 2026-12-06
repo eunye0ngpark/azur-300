@@ -5,7 +5,7 @@ import { DAY_SUN, loadPhotoSky } from './photo-sky.js';
 // coordinates. Sea is +Z, west is -X. Keep one sun for shadows, sky and water.
 export function makeDaylight(scene, renderer, environment) {
   const photoSky = loadPhotoSky(environment.sky);
-  const sunsetSun = new THREE.Vector3(-.82, .22, .54).normalize();
+  const sunsetSun = new THREE.Vector3(-.28, .026, .96).normalize();
   const sun = new THREE.DirectionalLight();
   sun.target.position.set(0,27,-6);
   sun.castShadow = true;
@@ -29,12 +29,12 @@ export function makeDaylight(scene, renderer, environment) {
     environment.setGolden(Number(sunset));
     environment.uniforms.uSun.value.copy(direction);
     sun.position.copy(sun.target.position).addScaledVector(direction,100);
-    sun.color.set(sunset?0xffc594:0xfff2dd);
-    sun.intensity=sunset?3.6:4.25;
-    hemi.color.set(sunset?0xc6d4e4:0xd4e5f5);
+    sun.color.set(sunset?0xffab6a:0xfff2dd);
+    sun.intensity=sunset?2.8:4.25;
+    hemi.color.set(sunset?0xc6a38d:0xd4e5f5);
     hemi.groundColor.set(sunset?0xc29e7b:0xd6c6b1);
     hemi.intensity=sunset?.42:.55;
-    scene.fog.color.set(sunset?0xdcbba3:0xc9d8df);
+    scene.fog.color.set(sunset?0xdb9a75:0xc9d8df);
     renderer.toneMappingExposure=sunset?.98:1.03;
     renderer.shadowMap.needsUpdate=true;
     if(!built)return;
