@@ -63,13 +63,43 @@ export function addTowerBase(group, random) {
       mesh('bicycle_handlebar',cube,bronze,x,.82,z-.36,.62,.045,.045);
     }
   }
+  // Build porous crowns from sprays of leaves around branching limbs.
+  const foliage=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide});
+  const sprays=Array.from({length:5},()=>{
+    const points=[],colors=[];
+    for(let k=0;k<230;k++){
+      const angle=random()*Math.PI*2, y=random()*2-1, radial=Math.sqrt(1-y*y);
+      const radius=.58+.42*random(), cx=Math.cos(angle)*radial*radius, cz=Math.sin(angle)*radial*radius;
+      const tint=new THREE.Color().setHSL(.204+random()*.055,.20+random()*.16,.19+.095*(y+1)+random()*.07);
+      for(let j=0;j<6;j++){
+        const a=angle+j*2.4,dx=Math.cos(a)*.13,dz=Math.sin(a)*.13;
+        const h=y*radius+random()*.13;
+        points.push(cx,h,cz,cx+dx-dz*.42,h+.04,cz+dz+dx*.42,cx+dx*2.15,h+.12,cz+dz*2.15);
+        for(let v=0;v<3;v++)colors.push(tint.r,tint.g,tint.b);
+      }
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.computeVertexNormals();return g;
+  });
+  function streetTree(x,z,size){
+    const height=size*(1.7+random()*.25);
+    mesh('bark',cylinder,wood,x,height/2,z,.075*size,height,.084*size);
+    const turn=random()*6.28;
+    for(let j=0;j<7;j++){
+      const a=turn+j*2.4, reach=size*(.28+.45*random()),dx=Math.cos(a)*reach,dz=Math.sin(a)*reach;
+      const start=height*(.49+random()*.35),end=height+size*(.10+random()*.47);
+      const limb=new THREE.Vector3(dx,end-start,dz);
+      const branch=mesh('limb',cylinder,wood,x+dx/2,(start+end)/2,z+dz/2,size*.039,limb.length(),size*.039);
+      branch.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),limb.normalize());
+      mesh('leaf_spray',sprays[j%5],foliage,x+dx,end,z+dz,size*.82,size*(.66+random()*.35),size*.79).rotation.y=a;
+    }
+  }
   // A pair of planted rows gives the empty block a readable street scale.
   for(const side of [-1,1])for(let i=0;i<7;i++){
     const x=side*(36.5+(i%2)*2.5+random()*.9),z=-44+i*7.1+(random()-.5)*1.5;
     mesh('tree_pit',cube,stone,x,.045,z,2.65,.10,2.65);
-    mesh('tree_trunk',cylinder,wood,x,1.9,z,.18,3.8,.18);
-    mesh('olive_crown',sphere,i%3===0?darkLeaf:leaf,x,4.6,z,2.15,2.75,1.85);
-    for(const dx of [-1,1])mesh('olive_branch',sphere,leaf,x+dx*1.05,3.8,z+(random()-.5),1.08,1.24,.96);
+    streetTree(x,z,2.1+random()*.65);
   }
   // Legible blocks of landscaping and parking, visible from the aerial view.
   const grass=mat(0x647c57), soil=mat(0x796b5b), carPaint=[mat(0xe9e5dc),mat(0x476171),mat(0xb88b72),mat(0x737879)];
@@ -80,8 +110,7 @@ export function addTowerBase(group, random) {
     for(let i=0;i<15;i++){
       const px=x+side*((i%3)-1)*2.7+(random()-.5)*.65,pz=-42+Math.floor(i/3)*7.2+(random()-.5)*1.0;
       mesh('garden_soil',cylinder,soil,px,.15,pz,.68,.04,.68);
-      mesh('garden_trunk',cylinder,wood,px,1.6,pz,.18,3.0,.18);
-      mesh('garden_crown',sphere,i%4?leaf:darkLeaf,px,3.55+random()*.45,pz,1.4+random()*.5,1.85+random()*.55,1.35+random()*.4);
+      streetTree(px,pz,1.18+random()*.54);
     }
     for(let i=0;i<8;i++){
       const pz=-43+i*5.0,px=side*34;
