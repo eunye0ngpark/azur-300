@@ -68,6 +68,26 @@ export function makeSky(uniforms) {
         float angle = acos(clamp(dot(d, uSun), -1., 1.));
         float disc = 1. - smoothstep(.0042, .0055 + fwidth(angle), angle);
         col += vec3(1., .82, .57) * (disc * 8. + exp(-angle * 60.) * .74);
+        if (uGolden > .5) {
+          float facing = max(0., dot(normalize(d.xz + vec2(.00001)),normalize(uSun.xz)));
+          float warm = .24 + .76 * pow(facing,3.);
+          vec3 afterglow = mix(vec3(1.0,.105,.027),vec3(2.45,.42,.022),warm);
+          col = mix(afterglow,vec3(.60,.057,.018),smoothstep(-.025,.29,alt));
+          col = mix(col,vec3(.095,.048,.043),smoothstep(.22,.75,alt));
+          // Project two cloud decks into the sky. At low elevation their
+          // perspective compresses the distant streaks towards the horizon.
+          vec2 sheet = d.xz / (.09+alt) + vec2(.0004*uTime,0.);
+          vec2 drift = vec2(coastFbm(sheet*.8),coastFbm(sheet*1.1+9.));
+          float veil = coastFbm(sheet*vec2(.92,3.8)+drift*2.7);
+          float bank = coastFbm(sheet*vec2(.78,2.35)+drift*2.+3.);
+          float cover = smoothstep(.39,.62,bank+.18*(veil-.45))*smoothstep(.008,.08,alt);
+          vec3 lit = mix(vec3(.94,.075,.019),vec3(2.05,.19,.018),warm);
+          vec3 underside = mix(lit,vec3(.15,.033,.017),smoothstep(.41,.60,bank));
+          col = mix(col,lit,.38*smoothstep(.48,.66,veil)*smoothstep(.006,.05,alt));
+          col = mix(col,underside,cover*.96);
+          col += vec3(2.2,.64,.085)*exp(-angle*14.)*(1.-cover*.8);
+          col += vec3(8.,4.8,1.45)*(1.-smoothstep(.007,.008+fwidth(angle),angle))*(1.-cover*.88);
+        }
         gl_FragColor = vec4(col, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -171,8 +191,10 @@ export function makeWater(uniforms) {
         water = mix(water, skyTone(reflection, uSun, uGolden), .025 + fresnel * .22);
         water = mix(water, vec3(.003, .10, .64), (1. - bottom) * (1. - uGolden) * .38);
         vec3 H = normalize(uSun + V);
-        float highlight = pow(max(dot(N, H), 0.), 410. / (1. + min(footprint, 7.) * .25));
-        water += mix(vec3(.84, .92, .94), vec3(1., .69, .42), uGolden) * highlight * (.52 / (1. + footprint*.07));
+        float highlight = pow(max(dot(N, H), 0.), 185. / (1. + min(footprint, 7.) * .25));
+        water += mix(vec3(.84, .92, .94), vec3(1., .69, .42), uGolden) * highlight * (2.35 / (1. + footprint*.07));
+        float facets = smoothstep(.042,.134,dot(slope,normalize(uSun.xz)));
+        water += vec3(.12,.17,.20)*facets*(.33+.67*pow(max(0.,dot(reflection,uSun)),6.))/(1.+footprint*.45);
         float shoreDistance = vShelf + (warp - .5) * 5.4 + 1.1 * sin(p.x * .057 + t*.14);
         float wave = sin(shoreDistance * 1.13 - t * 1.17 + coastFbm(p*.09) * 2.2);
         float breakzone = exp(-max(0., shoreDistance) / 5.7);
@@ -190,6 +212,21 @@ export function makeWater(uniforms) {
         water = mix(water, vec3(.90,.96,.98), foam);
         float haze = 1. - exp(-dist * .000075);
         water = mix(water, horizonColor(uGolden) * .83, haze * .32);
+        if (uGolden > .5) {
+          vec2 sunward=normalize(uSun.xz);
+          float alignment=max(dot(normalize(-V.xz),sunward),0.);
+          float grazing=pow(1.-clamp(V.y,0.,1.),3.);
+          vec3 dusk=mix(vec3(.034,.029,.027),vec3(.35,.074,.027),grazing);
+          dusk+=vec3(.49,.092,.012)*pow(alignment,7.)*(.25+.75*grazing);
+          float across=dot(normalize(-V.xz),vec2(sunward.y,-sunward.x));
+          float sigma=.020+.10*V.y;
+          float path=exp(-.5*across*across/(sigma*sigma))*pow(alignment,8.);
+          float facet=dot(slope,sunward);
+          float broken=mix(smoothstep(-.048,.072,facet),.53,smoothstep(3.,45.,footprint));
+          dusk+=vec3(3.5,1.35,.20)*path*broken*(.28+.72*grazing);
+          dusk+=vec3(.45,.18,.12)*facet/(1.+.2*footprint);
+          water=mix(dusk,vec3(.78,.40,.25),foam);
+        }
         gl_FragColor = vec4(water, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
