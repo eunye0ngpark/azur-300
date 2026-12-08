@@ -33,7 +33,7 @@ export function staticBatch(model, { animatedNodes, cellSize }) {
   const groups = new Map();
   const tmp = new THREE.Matrix4();
   model.traverse((o) => {
-    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.morphTargetInfluences) return;
+    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.morphTargetInfluences || /^(Chaise_|V2_chaise_)/.test(o.name)) return;
     const m = o.material;
     if (Array.isArray(m) || m.transparent || m.transmission > 0) return;
     const root = rootOf(o);

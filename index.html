@@ -12,7 +12,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d8df}can
 </head>
 <body>
 <main id="app" aria-label="尼斯蔚蓝海岸 300 平方米公寓 3D 全景">
-  <canvas id="scene" aria-label="3D 公寓。拖拽环看，滚轮缩放，使用空间按钮切换房间。" tabindex="0"></canvas>
+  <canvas id="scene" aria-label="3D 公寓。点击地面移动视角，拖拽环看，滚轮缩放，使用空间按钮切换房间。" tabindex="0"></canvas>
   <div id="loading" role="status" aria-live="polite">
     <div class="loading-horizon"></div>
     <div class="loading-copy"><span>AZUR / 300</span><p>正在打开蔚蓝海岸</p><div class="loading-track"><i id="loading-bar"></i></div><small id="loading-value">准备空间与海面</small></div>
@@ -41,7 +41,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d8df}can
     <p>点击空间即可切换视角 · 露台为室内面积外延展</p>
   </aside>
   <nav id="room-nav" class="room-nav hud" aria-label="公寓空间导航"></nav>
-  <div id="hint" class="hint hud">拖拽环看 <i></i> 滚轮调整视角</div>
+  <div id="hint" class="hint hud">点击地面移动 <i></i> 拖拽环看</div>
   <div id="toast" role="status" aria-live="polite"></div>
 </main>
 <script type="module" src="./src/scene.js"></script>
