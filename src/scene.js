@@ -372,9 +372,10 @@ async function init(){
       jamb.name='Stable_door_jamb';jamb.position.set(center+side*(width/2+.014),1.27,-7);model.add(jamb);
     }
     const removeKitchen=[];
+    const legacyKitchen=model.getObjectByName('Kitchen_cabinet_front')?.position.x<9;
     model.traverse(o=>{
       if(!o.isMesh)return;
-      if(o.isInstancedMesh&&o.count===5){
+      if(legacyKitchen&&o.isInstancedMesh&&o.count===5){
         const matrix=new THREE.Matrix4();o.getMatrixAt(0,matrix);
         const x=matrix.elements[12],z=matrix.elements[14];
         const isFront=Math.abs(x-7.12)<.08&&Math.abs(z+6.235)<.08;
@@ -392,18 +393,25 @@ async function init(){
       }
       // The first two kitchen cabinet bays covered both game-room doors.
       // Keep the full-height run to the east of the 8.55 m doorway.
-      if(o.name.startsWith('Kitchen_back_cabinets')){o.position.x=10.82;o.scale.x*=2.84/5.55;}
-      if(o.name.startsWith('Kitchen_cabinet_front')){
+      if(legacyKitchen&&o.name.startsWith('Kitchen_back_cabinets')){o.position.x=10.82;o.scale.x*=2.84/5.55;}
+      if(legacyKitchen&&o.name.startsWith('Kitchen_cabinet_front')){
         const x=o.position.x;
         if(x<8.9)removeKitchen.push(o);
         else{o.position.x=x<10?9.82:x<11.3?10.84:11.86;o.scale.x*=.96/1.10;}
       }
-      if(o.name.startsWith('Cabinet_pull')){
+      if(legacyKitchen&&o.name.startsWith('Cabinet_pull')){
         const x=o.position.x;
         if(x<9.4)removeKitchen.push(o);
         else o.position.x=x<10.5?10.24:x<11.6?11.26:12.28;
       }
-      if(/^(Oven_frame|Oven_glass|Oven_handle)/.test(o.name))o.position.x+=o.position.x<9.4?1.80:1.70;
+      if(legacyKitchen&&/^(Oven_frame|Oven_glass|Oven_handle)/.test(o.name))o.position.x+=o.position.x<9.4?1.80:1.70;
+      if(legacyKitchen&&(o.name.startsWith('V2_oven_knob')||o.name.startsWith('V2_oven_display'))){
+        o.position.x+=o.position.x<8.9?1.80:1.70;
+      }
+      if(legacyKitchen&&o.name.startsWith('V2_cabinet_hinge')){
+        if(o.position.x<8.5)removeKitchen.push(o);
+        else o.position.x=o.position.x<9.5?9.34:o.position.x<10.8?10.36:11.38;
+      }
     });
     for(const o of removeKitchen)o.removeFromParent();
     model.updateMatrixWorld(true);

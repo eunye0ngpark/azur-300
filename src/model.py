@@ -757,12 +757,12 @@ sphere('V2_fruit_bowl',(9.52,3.50,1.135),(.31,.31,.095),'WhiteCeramic','Kitchen'
 for i in range(7):
     a=i*2.399; r=.17*(.45+(i%3)*.25)
     sphere('V2_citrus',(9.52+math.cos(a)*r,3.50+math.sin(a)*r,1.21+(i%2)*.045),(.070,.068,.068),'FruitCitrus' if i%3 else 'FruitRed','Kitchen',16,8)
-for x in [8.28,9.48]:
+for x in [10.08,11.18]:
     for dx in [-.28,-.09,.09,.28]: cyl('V2_oven_knob',(x+dx,6.115,1.60),.033,.025,'BrushedSteel','Kitchen',20,.004,(math.pi/2,0,0))
     box('V2_oven_display',(x,6.105,1.50),(.27,.012,.055),'Screen','Kitchen',.004)
 for i in range(30):
     box('V2_island_fine_flute',(7.69+i*.117,3.038,.49),(.025,.022,.77),'OakLight','Kitchen',.005)
-for x in [7.12,8.30,9.48,10.66,11.84]:
+for x in [9.82,10.84,11.86]:
     for z in [.42,2.42]: box('V2_cabinet_hinge',(x-.48,6.20,z),(.045,.018,.10),'Bronze','Kitchen',.004)
 for y in [2.05,3.05,5.55]:
     cyl('V2_herb_pot',(11.96,y,1.055),.11,.18,'Terracotta','Kitchen',24,.015)
